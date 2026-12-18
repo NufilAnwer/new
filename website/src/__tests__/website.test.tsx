@@ -134,7 +134,7 @@ describe('JSONDesk / Nufil Labs marketing website', () => {
     expect(polarTrigger).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('displays Download page R2 links, SHA-256 checksums, and honest unsigned-preview notice', () => {
+  it('displays Download page links, real SHA-256 checksums, and honest unsigned-preview notice', () => {
     const defaultConfig = createSiteConfig({});
     render(<App initialPath="/download" config={defaultConfig} />);
 
@@ -142,20 +142,18 @@ describe('JSONDesk / Nufil Labs marketing website', () => {
     expect(notice).toBeInTheDocument();
     expect(notice).toHaveTextContent(/not signed with an Apple Developer ID certificate or notarized/i);
 
-    expect(screen.getByTestId('checksum-arm64')).toHaveTextContent('PENDING_MACOS_CI_BUILD');
-    expect(screen.getByTestId('checksum-x64')).toHaveTextContent('PENDING_MACOS_CI_BUILD');
+    expect(screen.getByTestId('checksum-arm64')).toHaveTextContent(
+      'bbc63d099b67e47b60e7d82211e8eff50f989445b933fc4bcc9727975971a3fa'
+    );
+    expect(screen.getByTestId('checksum-x64')).toHaveTextContent(
+      '1634c8f7a3e3a8a12b0fe0baeb4618ed6bcbc5798f7c518bb61d76625d7128b3'
+    );
 
     const arm64DownloadLink = screen.getByRole('link', { name: /Download macOS Apple Silicon/i });
-    expect(arm64DownloadLink).toHaveAttribute(
-      'href',
-      'https://downloads.nufillabs.com/releases/v1.0.0/JSONDesk_1.0.0_aarch64.dmg'
-    );
+    expect(arm64DownloadLink).toHaveAttribute('href', '/downloads/JSONDesk_1.0.0_aarch64.dmg');
 
     const x64DownloadLink = screen.getByRole('link', { name: /Download macOS Intel/i });
-    expect(x64DownloadLink).toHaveAttribute(
-      'href',
-      'https://downloads.nufillabs.com/releases/v1.0.0/JSONDesk_1.0.0_x64.dmg'
-    );
+    expect(x64DownloadLink).toHaveAttribute('href', '/downloads/JSONDesk_1.0.0_x64.dmg');
   });
 
   it('displays Pricing Free ($0) and Pro ($9.99) and honest Polar pending notice when checkoutUrl is empty', () => {

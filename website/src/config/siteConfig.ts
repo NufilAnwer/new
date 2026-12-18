@@ -75,12 +75,18 @@ export function createSiteConfig(env: SiteEnvInput): SiteConfig {
   const releaseDate = readEnvString(env.VITE_RELEASE_DATE, '2026-12-19');
   const releaseChannel = readEnvString(env.VITE_RELEASE_CHANNEL, 'unsigned-preview');
   const downloadBaseUrl = normalizeBaseUrl(
-    readEnvString(env.VITE_DOWNLOAD_BASE_URL, 'https://downloads.nufillabs.com/releases/v1.0.0')
+    readEnvString(env.VITE_DOWNLOAD_BASE_URL, '/downloads')
   );
   const dmgArm64Filename = readEnvString(env.VITE_DMG_ARM64_FILENAME, 'JSONDesk_1.0.0_aarch64.dmg');
   const dmgX64Filename = readEnvString(env.VITE_DMG_X64_FILENAME, 'JSONDesk_1.0.0_x64.dmg');
-  const dmgArm64Sha256 = readEnvString(env.VITE_DMG_ARM64_SHA256, 'PENDING_MACOS_CI_BUILD');
-  const dmgX64Sha256 = readEnvString(env.VITE_DMG_X64_SHA256, 'PENDING_MACOS_CI_BUILD');
+  const dmgArm64Sha256 = readEnvString(
+    env.VITE_DMG_ARM64_SHA256,
+    'bbc63d099b67e47b60e7d82211e8eff50f989445b933fc4bcc9727975971a3fa'
+  );
+  const dmgX64Sha256 = readEnvString(
+    env.VITE_DMG_X64_SHA256,
+    '1634c8f7a3e3a8a12b0fe0baeb4618ed6bcbc5798f7c518bb61d76625d7128b3'
+  );
   const checkoutUrl = readEnvString(env.VITE_WEBSITE_CHECKOUT_URL, '');
   const contactEmail = readEnvString(env.VITE_CONTACT_EMAIL, 'support@nufillabs.com');
 
