@@ -143,10 +143,10 @@ describe('JSONDesk / Nufil Labs marketing website', () => {
     expect(notice).toHaveTextContent(/not signed with an Apple Developer ID certificate or notarized/i);
 
     expect(screen.getByTestId('checksum-arm64')).toHaveTextContent(
-      'bbc63d099b67e47b60e7d82211e8eff50f989445b933fc4bcc9727975971a3fa'
+      'ffe02da99b4750e4a6f19a054500246cb3d2694cc8774cf982dc5ba0df3aeb13'
     );
     expect(screen.getByTestId('checksum-x64')).toHaveTextContent(
-      '1634c8f7a3e3a8a12b0fe0baeb4618ed6bcbc5798f7c518bb61d76625d7128b3'
+      'a860007a9a641f3a7ceac1eec7ce2acaa1ec825248c15f00f1ec9d66815a34a2'
     );
 
     const arm64DownloadLink = screen.getByRole('link', { name: /Download macOS Apple Silicon/i });

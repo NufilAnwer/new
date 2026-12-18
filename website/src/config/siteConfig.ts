@@ -81,11 +81,11 @@ export function createSiteConfig(env: SiteEnvInput): SiteConfig {
   const dmgX64Filename = readEnvString(env.VITE_DMG_X64_FILENAME, 'JSONDesk_1.0.0_x64.dmg');
   const dmgArm64Sha256 = readEnvString(
     env.VITE_DMG_ARM64_SHA256,
-    'bbc63d099b67e47b60e7d82211e8eff50f989445b933fc4bcc9727975971a3fa'
+    'ffe02da99b4750e4a6f19a054500246cb3d2694cc8774cf982dc5ba0df3aeb13'
   );
   const dmgX64Sha256 = readEnvString(
     env.VITE_DMG_X64_SHA256,
-    '1634c8f7a3e3a8a12b0fe0baeb4618ed6bcbc5798f7c518bb61d76625d7128b3'
+    'a860007a9a641f3a7ceac1eec7ce2acaa1ec825248c15f00f1ec9d66815a34a2'
   );
   const checkoutUrl = readEnvString(env.VITE_WEBSITE_CHECKOUT_URL, '');
   const contactEmail = readEnvString(env.VITE_CONTACT_EMAIL, 'support@nufillabs.com');
