@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  js-ts-checks:
+    name: JS / TS Typecheck, Tests & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: Validate release and build scripts syntax
+        run: |
+          node --check scripts/generate-icons.mjs
+          node --check scripts/generate-checksums.mjs
+          node --check scripts/upload-r2.mjs
+
+      - name: Build shared packages
+        run: npm run build:packages
+
+      - name: Typecheck all workspaces
+        run: npm run typecheck
+
+      - name: Run JS/TS unit tests
+        run: npm run test
+
+      - name: Build all workspaces
+        run: npm run build
+
+  rust-checks:
+    name: Rust Format, Check & Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - macos-latest
+          - windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "app/src-tauri -> target"
+
+      - name: Install JS dependencies and build frontend assets for Tauri context
+        run: |
+          npm ci
+          npm run generate:icons
+          npm run build:packages
+          npm run build:app
+
+      - name: Check Rust formatting
+        working-directory: app/src-tauri
+        run: cargo fmt --check
+
+      - name: Run Cargo check
+        working-directory: app/src-tauri
+        run: cargo check --all-targets
+
+      - name: Run Rust unit tests
+        working-directory: app/src-tauri
+        run: cargo test

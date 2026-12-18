@@ -1,0 +1,445 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Optional version override (e.g. 1.0.0); defaults to tag or package.json version"
+        type: string
+        required: false
+        default: ""
+      upload_r2:
+        description: "Upload release artifacts to Cloudflare R2 if R2 secrets are configured"
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    name: Verify JS/TS (Typecheck, Test, Build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run package build, typecheck, tests, and full build
+        run: |
+          npm run build:packages
+          npm run typecheck
+          npm run test
+          npm run build
+
+  verify-rust:
+    name: Verify Rust (Format & Tests)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "app/src-tauri -> target"
+
+      - name: Build frontend assets for Tauri context
+        run: |
+          npm ci
+          npm run generate:icons
+          npm run build:packages
+          npm run build:app
+
+      - name: Check Rust formatting and run Rust tests
+        working-directory: app/src-tauri
+        run: |
+          cargo fmt --check
+          cargo test
+
+  build-macos:
+    name: Release Build macOS (${{ matrix.target }})
+    needs:
+      - verify
+      - verify-rust
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - aarch64-apple-darwin
+          - x86_64-apple-darwin
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust stable toolchain (${{ matrix.target }})
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "app/src-tauri -> target"
+
+      - name: Install dependencies and build packages
+        run: |
+          npm ci
+          npm run generate:icons
+          npm run build:packages
+
+      - name: Detect Apple Developer signing configuration
+        id: sign_mode
+        shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        run: |
+          if [ -n "$APPLE_CERTIFICATE" ] && [ -n "$APPLE_CERTIFICATE_PASSWORD" ] && [ -n "$APPLE_SIGNING_IDENTITY" ]; then
+            echo "is_signed=true" >> "$GITHUB_OUTPUT"
+            echo "Apple Developer signing secrets detected — building SIGNED & NOTARIZED release."
+          else
+            echo "is_signed=false" >> "$GITHUB_OUTPUT"
+            echo "========================================================================"
+            echo "::warning title=UNSIGNED RELEASE PREVIEW::APPLE_CERTIFICATE secrets are not configured. Building UNSIGNED draft prerelease preview."
+            echo "WARNING: UNSIGNED & NOT NOTARIZED PREVIEW BUILD"
+            echo "The resulting release will be marked as a DRAFT PRERELEASE."
+            echo "========================================================================"
+          fi
+
+      - name: Import Apple Developer ID certificate into temporary CI keychain
+        if: steps.sign_mode.outputs.is_signed == 'true'
+        shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_API_KEY_CONTENT: ${{ secrets.APPLE_API_KEY_CONTENT }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN_PATH="$RUNNER_TEMP/jsondesk-release.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
+          CERT_PATH="$RUNNER_TEMP/developer-id.p12"
+
+          echo "$APPLE_CERTIFICATE" | base64 --decode > "$CERT_PATH"
+
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" \
+            -P "$APPLE_CERTIFICATE_PASSWORD" \
+            -A -t cert -f pkcs12 \
+            -k "$KEYCHAIN_PATH"
+          security set-key-partition-list \
+            -S apple-tool:,apple:,codesign: \
+            -s -k "$KEYCHAIN_PASSWORD" \
+            "$KEYCHAIN_PATH"
+          security list-keychains -d user -s "$KEYCHAIN_PATH" login.keychain-db
+          security default-keychain -s "$KEYCHAIN_PATH"
+
+          security find-identity -v -p codesigning "$KEYCHAIN_PATH"
+
+          if [ -n "${APPLE_API_KEY_CONTENT:-}" ]; then
+            API_KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
+            echo "$APPLE_API_KEY_CONTENT" | base64 --decode > "$API_KEY_PATH"
+            chmod 600 "$API_KEY_PATH"
+            echo "APPLE_API_KEY_PATH=$API_KEY_PATH" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build signed macOS release bundle with Tauri
+        if: steps.sign_mode.outputs.is_signed == 'true'
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          VITE_POLAR_ORGANIZATION_ID: ${{ vars.VITE_POLAR_ORGANIZATION_ID }}
+          VITE_POLAR_BENEFIT_ID: ${{ vars.VITE_POLAR_BENEFIT_ID }}
+          VITE_POLAR_CHECKOUT_URL: ${{ vars.VITE_POLAR_CHECKOUT_URL }}
+          VITE_POLAR_API_BASE_URL: ${{ vars.VITE_POLAR_API_BASE_URL }}
+        with:
+          projectPath: app
+          includeUpdaterJson: false
+          args: --target ${{ matrix.target }}
+
+      - name: Build unsigned macOS preview bundle with Tauri
+        if: steps.sign_mode.outputs.is_signed != 'true'
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VITE_POLAR_ORGANIZATION_ID: ${{ vars.VITE_POLAR_ORGANIZATION_ID }}
+          VITE_POLAR_BENEFIT_ID: ${{ vars.VITE_POLAR_BENEFIT_ID }}
+          VITE_POLAR_CHECKOUT_URL: ${{ vars.VITE_POLAR_CHECKOUT_URL }}
+          VITE_POLAR_API_BASE_URL: ${{ vars.VITE_POLAR_API_BASE_URL }}
+        with:
+          projectPath: app
+          includeUpdaterJson: false
+          args: --target ${{ matrix.target }}
+
+      - name: Sign DMG, notarize, staple, and run Gatekeeper checks
+        if: steps.sign_mode.outputs.is_signed == 'true'
+        shell: bash
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          set -euo pipefail
+          BUNDLE_DIR="app/src-tauri/target/${{ matrix.target }}/release/bundle"
+
+          for app_bundle in "$BUNDLE_DIR"/macos/*.app; do
+            if [ -d "$app_bundle" ]; then
+              echo "Verifying Hardened Runtime signature on $app_bundle..."
+              codesign --verify --deep --strict --verbose=2 "$app_bundle"
+              spctl -a -vv "$app_bundle"
+            fi
+          done
+
+          for dmg in "$BUNDLE_DIR"/dmg/*.dmg; do
+            if [ -f "$dmg" ]; then
+              echo "Signing DMG with secure timestamp: $dmg"
+              codesign --force --sign "$APPLE_SIGNING_IDENTITY" --timestamp "$dmg"
+              codesign --verify --verbose=2 "$dmg"
+
+              if [ -n "${APPLE_API_KEY_PATH:-}" ] && [ -n "${APPLE_API_KEY:-}" ] && [ -n "${APPLE_API_ISSUER:-}" ]; then
+                echo "Submitting DMG to Apple Notary Service (API key)..."
+                xcrun notarytool submit "$dmg" \
+                  --key "$APPLE_API_KEY_PATH" \
+                  --key-id "$APPLE_API_KEY" \
+                  --issuer "$APPLE_API_ISSUER" \
+                  --wait
+              elif [ -n "${APPLE_ID:-}" ] && [ -n "${APPLE_PASSWORD:-}" ] && [ -n "${APPLE_TEAM_ID:-}" ]; then
+                echo "Submitting DMG to Apple Notary Service (Apple ID)..."
+                xcrun notarytool submit "$dmg" \
+                  --apple-id "$APPLE_ID" \
+                  --password "$APPLE_PASSWORD" \
+                  --team-id "$APPLE_TEAM_ID" \
+                  --wait
+              else
+                echo "Error: Apple notarization credentials are missing." >&2
+                exit 1
+              fi
+
+              echo "Stapling and validating notarization ticket..."
+              xcrun stapler staple "$dmg"
+              xcrun stapler validate "$dmg"
+
+              echo "Verifying DMG with Gatekeeper (spctl)..."
+              spctl -a -vv -t open --context context:primary-signature "$dmg"
+            fi
+          done
+
+      - name: Stage macOS artifacts for release publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUNDLE_DIR="app/src-tauri/target/${{ matrix.target }}/release/bundle"
+          STAGE_DIR="staged-${{ matrix.target }}"
+          mkdir -p "$STAGE_DIR"
+
+          while IFS= read -r -d '' dmg; do
+            cp "$dmg" "$STAGE_DIR/"
+          done < <(find "$BUNDLE_DIR/dmg" -maxdepth 1 -type f -name "*.dmg" -print0 2>/dev/null || true)
+
+          if [ -z "$(ls -A "$STAGE_DIR")" ]; then
+            echo "Error: no .dmg artifacts found in $BUNDLE_DIR/dmg" >&2
+            exit 1
+          fi
+
+      - name: Upload target artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-macos-${{ matrix.target }}
+          path: staged-${{ matrix.target }}/
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Clean up temporary keychain and certificate files
+        if: always()
+        shell: bash
+        run: |
+          KEYCHAIN_PATH="$RUNNER_TEMP/jsondesk-release.keychain-db"
+          if [ -f "$KEYCHAIN_PATH" ]; then
+            security delete-keychain "$KEYCHAIN_PATH" || true
+          fi
+          rm -f "$RUNNER_TEMP/developer-id.p12" "$RUNNER_TEMP/AuthKey.p8"
+
+  publish:
+    name: Checksums, Optional R2 Upload & GitHub Release
+    needs: build-macos
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Download built macOS artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-macos-*
+          path: release-artifacts
+          merge-multiple: true
+
+      - name: Resolve release version and signing status
+        id: meta
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        run: |
+          set -euo pipefail
+          if [ -n "$INPUT_VERSION" ]; then
+            VERSION="${INPUT_VERSION#v}"
+          elif [[ "${GITHUB_REF_NAME}" == v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="$(node -p "require('./package.json').version")"
+          fi
+
+          TAG="v${VERSION}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+          if [ -n "$APPLE_CERTIFICATE" ] && [ -n "$APPLE_CERTIFICATE_PASSWORD" ] && [ -n "$APPLE_SIGNING_IDENTITY" ]; then
+            echo "is_signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is_signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Generate SHA256SUMS.txt and release-manifest.json
+        env:
+          R2_PUBLIC_BASE_URL: ${{ vars.R2_PUBLIC_BASE_URL }}
+        run: |
+          BASE_URL=""
+          if [ -n "${R2_PUBLIC_BASE_URL:-}" ]; then
+            BASE_URL="${R2_PUBLIC_BASE_URL%/}/releases/${{ steps.meta.outputs.tag }}"
+          fi
+          node scripts/generate-checksums.mjs release-artifacts \
+            --version "${{ steps.meta.outputs.version }}" \
+            --signed "${{ steps.meta.outputs.is_signed }}" \
+            ${BASE_URL:+--base-url "$BASE_URL"}
+
+      - name: Upload release artifacts to Cloudflare R2 (optional)
+        if: inputs.upload_r2 != false
+        shell: bash
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_PUBLIC_BASE_URL: ${{ vars.R2_PUBLIC_BASE_URL }}
+        run: |
+          set -euo pipefail
+          if [ -n "$R2_ACCOUNT_ID" ] && [ -n "$R2_ACCESS_KEY_ID" ] && [ -n "$R2_SECRET_ACCESS_KEY" ] && [ -n "$R2_BUCKET_NAME" ]; then
+            node scripts/upload-r2.mjs \
+              --dir release-artifacts \
+              --version "${{ steps.meta.outputs.version }}"
+          else
+            echo "Cloudflare R2 secrets not fully configured; skipping R2 upload."
+          fi
+
+      - name: Upload combined release bundle as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jsondesk-release-${{ steps.meta.outputs.tag }}
+          path: release-artifacts/
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Create or update GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.meta.outputs.tag }}"
+          VERSION="${{ steps.meta.outputs.version }}"
+          IS_SIGNED="${{ steps.meta.outputs.is_signed }}"
+          NOTES_FILE="$RUNNER_TEMP/release-notes.md"
+
+          if [ "$IS_SIGNED" = "true" ]; then
+            TITLE="JSONDesk ${TAG}"
+            EXTRA_FLAGS=()
+            if [ "${{ github.event_name }}" != "push" ]; then
+              EXTRA_FLAGS+=(--draft)
+            fi
+            {
+              echo "## JSONDesk ${TAG}"
+              echo ""
+              echo "Signed and Apple-notarized macOS desktop builds (Apple Silicon \`aarch64\` and Intel \`x86_64\`)."
+              echo ""
+              echo "### Checksums (SHA-256)"
+              echo '```text'
+              cat release-artifacts/SHA256SUMS.txt
+              echo '```'
+            } > "$NOTES_FILE"
+          else
+            TITLE="JSONDesk ${TAG} (Unsigned Preview — Not Notarized)"
+            EXTRA_FLAGS=(--draft --prerelease)
+            {
+              echo "> **WARNING: UNSIGNED & NOT NOTARIZED PREVIEW BUILD**"
+              echo ">"
+              echo "> This draft prerelease was built without Apple Developer ID signing credentials."
+              echo "> macOS Gatekeeper will block it for end users. It is strictly for internal testing"
+              echo "> and MUST NOT be published as a commercial release."
+              echo ""
+              echo "### Checksums (SHA-256)"
+              echo '```text'
+              cat release-artifacts/SHA256SUMS.txt
+              echo '```'
+            } > "$NOTES_FILE"
+          fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-artifacts/* --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes-file "$NOTES_FILE" "${EXTRA_FLAGS[@]}"
+          else
+            gh release create "$TAG" release-artifacts/* \
+              --target "${{ github.sha }}" \
+              --title "$TITLE" \
+              --notes-file "$NOTES_FILE" \
+              "${EXTRA_FLAGS[@]}"
+          fi

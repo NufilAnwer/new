@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>JSONDesk by Nufil Labs — Your JSON workflow, beautifully simplified.</title>
+    <meta
+      name="description"
+      content="Format, validate, inspect, and compare JSON files in one fast, local-first desktop application for macOS."
+    />
+    <meta name="theme-color" content="#0b0d12" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Nufil Labs — JSONDesk" />
+    <meta property="og:title" content="JSONDesk — Your JSON workflow, beautifully simplified." />
+    <meta
+      property="og:description"
+      content="Format, validate, inspect, and compare JSON files in one fast, local-first desktop application."
+    />
+    <meta property="og:url" content="https://nufillabs.com/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="JSONDesk — Your JSON workflow, beautifully simplified." />
+    <meta
+      name="twitter:description"
+      content="Format, validate, inspect, and compare JSON files in one fast, local-first desktop application."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      (function () {
+        try {
+          var stored = window.localStorage.getItem('jsondesk-website-theme');
+          var theme = stored === 'light' || stored === 'dark' ? stored : 'dark';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

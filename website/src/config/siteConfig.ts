@@ -1,0 +1,129 @@
+export type ReleaseChannel = 'unsigned-preview' | 'signed-notarized' | string;
+
+export interface DownloadArtifact {
+  readonly id: 'arm64' | 'x64';
+  readonly label: string;
+  readonly architecture: string;
+  readonly macModels: string;
+  readonly filename: string;
+  readonly url: string;
+  readonly sha256: string;
+  readonly checksumReady: boolean;
+}
+
+export interface SiteConfig {
+  readonly brandName: string;
+  readonly productName: string;
+  readonly appVersion: string;
+  readonly releaseDate: string;
+  readonly releaseChannel: ReleaseChannel;
+  readonly isUnsignedPreview: boolean;
+  readonly downloadBaseUrl: string;
+  readonly dmgArm64Filename: string;
+  readonly dmgX64Filename: string;
+  readonly dmgArm64Sha256: string;
+  readonly dmgX64Sha256: string;
+  readonly checkoutUrl: string;
+  readonly isCheckoutConfigured: boolean;
+  readonly contactEmail: string;
+  readonly downloads: readonly [DownloadArtifact, DownloadArtifact];
+}
+
+export interface SiteEnvInput {
+  readonly VITE_APP_VERSION?: string;
+  readonly VITE_RELEASE_DATE?: string;
+  readonly VITE_RELEASE_CHANNEL?: string;
+  readonly VITE_DOWNLOAD_BASE_URL?: string;
+  readonly VITE_DMG_ARM64_FILENAME?: string;
+  readonly VITE_DMG_X64_FILENAME?: string;
+  readonly VITE_DMG_ARM64_SHA256?: string;
+  readonly VITE_DMG_X64_SHA256?: string;
+  readonly VITE_WEBSITE_CHECKOUT_URL?: string;
+  readonly VITE_CONTACT_EMAIL?: string;
+}
+
+function readEnvString(value: string | undefined, fallback: string): string {
+  if (typeof value !== 'string') {
+    return fallback;
+  }
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : fallback;
+}
+
+function normalizeBaseUrl(url: string): string {
+  return url.replace(/\/+$/, '');
+}
+
+function isChecksumReady(sha256: string): boolean {
+  return /^[a-fA-F0-9]{64}$/.test(sha256);
+}
+
+function isValidHttpUrl(url: string): boolean {
+  if (!url) {
+    return false;
+  }
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+export function createSiteConfig(env: SiteEnvInput): SiteConfig {
+  const appVersion = readEnvString(env.VITE_APP_VERSION, '1.0.0');
+  const releaseDate = readEnvString(env.VITE_RELEASE_DATE, '2026-12-19');
+  const releaseChannel = readEnvString(env.VITE_RELEASE_CHANNEL, 'unsigned-preview');
+  const downloadBaseUrl = normalizeBaseUrl(
+    readEnvString(env.VITE_DOWNLOAD_BASE_URL, 'https://downloads.nufillabs.com/releases/v1.0.0')
+  );
+  const dmgArm64Filename = readEnvString(env.VITE_DMG_ARM64_FILENAME, 'JSONDesk_1.0.0_aarch64.dmg');
+  const dmgX64Filename = readEnvString(env.VITE_DMG_X64_FILENAME, 'JSONDesk_1.0.0_x64.dmg');
+  const dmgArm64Sha256 = readEnvString(env.VITE_DMG_ARM64_SHA256, 'PENDING_MACOS_CI_BUILD');
+  const dmgX64Sha256 = readEnvString(env.VITE_DMG_X64_SHA256, 'PENDING_MACOS_CI_BUILD');
+  const checkoutUrl = readEnvString(env.VITE_WEBSITE_CHECKOUT_URL, '');
+  const contactEmail = readEnvString(env.VITE_CONTACT_EMAIL, 'support@nufillabs.com');
+
+  const downloads: readonly [DownloadArtifact, DownloadArtifact] = [
+    {
+      id: 'arm64',
+      label: 'macOS Apple Silicon',
+      architecture: 'ARM64 (aarch64)',
+      macModels: 'M1, M2, M3, M4 series Macs',
+      filename: dmgArm64Filename,
+      url: `${downloadBaseUrl}/${dmgArm64Filename}`,
+      sha256: dmgArm64Sha256,
+      checksumReady: isChecksumReady(dmgArm64Sha256),
+    },
+    {
+      id: 'x64',
+      label: 'macOS Intel',
+      architecture: 'Intel x86_64',
+      macModels: 'Intel-based Macs (macOS 12+)',
+      filename: dmgX64Filename,
+      url: `${downloadBaseUrl}/${dmgX64Filename}`,
+      sha256: dmgX64Sha256,
+      checksumReady: isChecksumReady(dmgX64Sha256),
+    },
+  ];
+
+  return {
+    brandName: 'Nufil Labs',
+    productName: 'JSONDesk',
+    appVersion,
+    releaseDate,
+    releaseChannel,
+    isUnsignedPreview: releaseChannel === 'unsigned-preview',
+    downloadBaseUrl,
+    dmgArm64Filename,
+    dmgX64Filename,
+    dmgArm64Sha256,
+    dmgX64Sha256,
+    checkoutUrl,
+    isCheckoutConfigured: isValidHttpUrl(checkoutUrl),
+    contactEmail,
+    downloads,
+  };
+}
+
+export const siteConfig: SiteConfig = createSiteConfig(import.meta.env);
