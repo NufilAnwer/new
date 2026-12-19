@@ -28,4 +28,4 @@
 ## Phase 4 — Two-App Nufil Labs Website & Vercel Deployment
 - [x] Upgrade `website/` to showcase BOTH **JSONDesk** (`$9.99`) and **PDFKit** (`$14.99`) with two-app navigation, `/pdfkit` product page, two-app Features, two-app Pricing, and two-app Download center
 - [x] Add GitHub Actions CI + `pdfkit-macos-build.yml` (`aarch64-apple-darwin` & `x86_64-apple-darwin` `.dmg` + SHA-256)
-- [ ] Run GitHub Actions macOS DMG build for PDFKit, publish `pdfkit-v1.0.0-preview.1` pre-release, wire real checksums, and verify live Vercel two-app URLs
+- [x] Run GitHub Actions macOS DMG build for PDFKit, publish `pdfkit-v1.0.0-preview.1` pre-release, wire real checksums, and verify live Vercel two-app URLs

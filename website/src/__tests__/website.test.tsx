@@ -235,9 +235,13 @@ describe('Nufil Labs marketing website (JSONDesk & PDFKit)', () => {
       within(jsonDeskSection).getByRole('link', { name: /Download JSONDesk — macOS Intel/i })
     ).toHaveAttribute('href', '/downloads/JSONDesk_1.0.0_x64.dmg');
 
-    // PDFKit downloads & default PENDING_MACOS_CI_BUILD checksums
-    expect(screen.getByTestId('pdfkit-checksum-arm64')).toHaveTextContent('PENDING_MACOS_CI_BUILD');
-    expect(screen.getByTestId('pdfkit-checksum-x64')).toHaveTextContent('PENDING_MACOS_CI_BUILD');
+    // PDFKit downloads & verified SHA-256 checksums
+    expect(screen.getByTestId('pdfkit-checksum-arm64')).toHaveTextContent(
+      '22134cbe37de944f6240bd740967aa593dae9107b5c8db32a0603b73881d875f'
+    );
+    expect(screen.getByTestId('pdfkit-checksum-x64')).toHaveTextContent(
+      '62d06962f91ba8261743fa01325200ec22c656661a89381631c4069caa03f07a'
+    );
 
     const pdfKitSection = screen.getByTestId('download-pdfkit');
     expect(

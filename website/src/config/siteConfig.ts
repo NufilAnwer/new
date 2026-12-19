@@ -168,11 +168,11 @@ export function createSiteConfig(env: SiteEnvInput): SiteConfig {
   );
   const pdfkitDmgArm64Sha256 = readEnvString(
     env.VITE_PDFKIT_DMG_ARM64_SHA256,
-    'PENDING_MACOS_CI_BUILD'
+    '22134cbe37de944f6240bd740967aa593dae9107b5c8db32a0603b73881d875f'
   );
   const pdfkitDmgX64Sha256 = readEnvString(
     env.VITE_PDFKIT_DMG_X64_SHA256,
-    'PENDING_MACOS_CI_BUILD'
+    '62d06962f91ba8261743fa01325200ec22c656661a89381631c4069caa03f07a'
   );
   const pdfkitCheckoutUrl = readEnvString(env.VITE_PDFKIT_CHECKOUT_URL, '');
 
