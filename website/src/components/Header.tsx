@@ -16,7 +16,8 @@ interface NavItem {
 }
 
 const NAV_ITEMS: readonly NavItem[] = [
-  { to: '/product', label: 'Product' },
+  { to: '/product', label: 'JSONDesk' },
+  { to: '/pdfkit', label: 'PDFKit' },
   { to: '/features', label: 'Features' },
   { to: '/pricing', label: 'Pricing' },
   { to: '/download', label: 'Download' },
@@ -35,11 +36,11 @@ export function Header({ theme, onToggleTheme }: HeaderProps): React.ReactElemen
   return (
     <header className="site-header">
       <div className="container header-inner">
-        <Link to="/" className="brand-link" aria-label="JSONDesk by Nufil Labs — Home">
+        <Link to="/" className="brand-link" aria-label="Nufil Labs — JSONDesk & PDFKit Home">
           <BrandMark size={32} />
           <span className="brand-text">
-            <span className="brand-product">JSONDesk</span>
-            <span className="brand-studio">by Nufil Labs</span>
+            <span className="brand-product">Nufil Labs</span>
+            <span className="brand-studio">JSONDesk · PDFKit</span>
           </span>
         </Link>
 
@@ -116,7 +117,7 @@ export function Header({ theme, onToggleTheme }: HeaderProps): React.ReactElemen
         </nav>
         <Link to="/download" className="btn btn-primary btn-full">
           <Download size={16} aria-hidden="true" />
-          Download JSONDesk for macOS
+          Download Nufil Labs Apps for macOS
         </Link>
       </div>
     </header>

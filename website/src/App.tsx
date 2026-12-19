@@ -9,6 +9,7 @@ import { DownloadPage } from './pages/DownloadPage';
 import { FaqPage } from './pages/FaqPage';
 import { FeaturesPage } from './pages/FeaturesPage';
 import { HomePage } from './pages/HomePage';
+import { PdfKitPage } from './pages/PdfKitPage';
 import { PricingPage } from './pages/PricingPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { ProductPage } from './pages/ProductPage';
@@ -24,54 +25,59 @@ interface RouteMeta {
 
 const ROUTE_META: Record<string, RouteMeta> = {
   '/': {
-    title: 'JSONDesk by Nufil Labs — Your JSON workflow, beautifully simplified.',
+    title: 'JSONDesk by Nufil Labs & PDFKit — Local-First macOS Desktop Apps',
     description:
-      'Format, validate, inspect, and compare JSON files in one fast, local-first desktop application.',
+      'Discover JSONDesk ($9.99 Pro) and PDFKit ($14.99 Pro) by Nufil Labs — fast, local-first macOS desktop apps with zero cloud uploads.',
   },
   '/product': {
     title: 'Product Overview — JSONDesk by Nufil Labs',
     description:
       'Discover JSONDesk’s offline-first macOS architecture built with Tauri 2, zero cloud uploads, and Free vs Pro workflows.',
   },
-  '/features': {
-    title: 'Features — JSONDesk by Nufil Labs',
+  '/pdfkit': {
+    title: 'PDFKit — Nufil Labs',
     description:
-      'Explore JSONDesk’s JSON Editor, RFC 8259 Validator, Interactive Tree Viewer, Structural Compare, Workspaces, Settings, and Privacy.',
+      'Everything you need to organize, edit, and manage PDFs in one fast, local-first macOS desktop application. 8 Free tools and 13 Pro tools ($14.99 one-time).',
+  },
+  '/features': {
+    title: 'Features — JSONDesk & PDFKit by Nufil Labs',
+    description:
+      'Explore all capabilities of JSONDesk and PDFKit: JSON editing, validation, tree viewing, structural compare, and local-first PDF editing and batch tools.',
   },
   '/pricing': {
-    title: 'Pricing — JSONDesk by Nufil Labs',
+    title: 'Pricing — JSONDesk & PDFKit by Nufil Labs',
     description:
-      'JSONDesk Free ($0 forever, offline) and JSONDesk Pro ($9.99 one-time purchase via Polar Merchant of Record).',
+      'Transparent one-time pricing via Polar Merchant of Record: JSONDesk Free ($0) / Pro ($9.99) and PDFKit Free ($0) / Pro ($14.99).',
   },
   '/download': {
-    title: 'Download for macOS — JSONDesk by Nufil Labs',
+    title: 'Download for macOS — JSONDesk & PDFKit by Nufil Labs',
     description:
-      'Download JSONDesk native .dmg installers for Apple Silicon and Intel Macs with SHA-256 checksums.',
+      'Download native macOS .dmg installers for JSONDesk and PDFKit (Apple Silicon & Intel) with SHA-256 checksums.',
   },
   '/faq': {
-    title: 'FAQ — JSONDesk by Nufil Labs',
+    title: 'FAQ — JSONDesk & PDFKit by Nufil Labs',
     description:
-      'Answers on JSONDesk offline privacy, Free vs Pro features, Polar one-time purchase, macOS support, and refunds.',
+      'Answers on offline privacy, Free vs Pro features, Polar one-time purchases, macOS support, and refunds.',
   },
   '/contact': {
     title: 'Contact — Nufil Labs',
     description:
-      'Contact Nufil Labs directly via email or build a formatted bug report or feature request for JSONDesk.',
+      'Contact Nufil Labs directly via email or build a formatted bug report or feature request.',
   },
   '/privacy': {
-    title: 'Privacy Policy — JSONDesk by Nufil Labs',
+    title: 'Privacy Policy — Nufil Labs',
     description:
-      'Learn how JSONDesk keeps your JSON documents strictly local and how optional Polar license activation works.',
+      'Learn how JSONDesk and PDFKit keep your documents strictly local and how optional Polar license activation works.',
   },
   '/terms': {
-    title: 'Terms of Service — JSONDesk by Nufil Labs',
+    title: 'Terms of Service — Nufil Labs',
     description:
-      'Terms of Service and software license grant for JSONDesk Free and JSONDesk Pro by Nufil Labs.',
+      'Terms of Service and software license grant for Nufil Labs desktop applications.',
   },
   '/refund': {
-    title: 'Refund Policy — JSONDesk by Nufil Labs',
+    title: 'Refund Policy — Nufil Labs',
     description:
-      'Fair 14-day refund policy for JSONDesk Pro purchases processed through Polar Merchant of Record.',
+      'Fair 14-day refund policy for Pro purchases processed through Polar Merchant of Record.',
   },
 };
 
@@ -96,8 +102,8 @@ function NotFoundView(): React.ReactElement {
           We couldn&apos;t find that page.
         </h1>
         <p className="page-lead" style={{ margin: '0 auto 28px' }}>
-          The link may be outdated or mistyped. Head back to the JSONDesk homepage or jump straight
-          to the macOS download page.
+          The link may be outdated or mistyped. Head back to the Nufil Labs homepage or jump
+          straight to the macOS download center.
         </p>
         <div style={{ display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap' }}>
           <Link to="/" className="btn btn-primary">
@@ -136,8 +142,8 @@ function RoutedApp({ config }: RoutedAppProps): React.ReactElement {
   }, []);
 
   const meta = ROUTE_META[path] ?? {
-    title: 'Page Not Found — JSONDesk by Nufil Labs',
-    description: 'The requested page could not be found on the Nufil Labs JSONDesk website.',
+    title: 'Page Not Found — Nufil Labs',
+    description: 'The requested page could not be found on the Nufil Labs website.',
   };
 
   let page: React.ReactElement;
@@ -147,6 +153,9 @@ function RoutedApp({ config }: RoutedAppProps): React.ReactElement {
       break;
     case '/product':
       page = <ProductPage />;
+      break;
+    case '/pdfkit':
+      page = <PdfKitPage />;
       break;
     case '/features':
       page = <FeaturesPage />;

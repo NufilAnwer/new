@@ -37,3 +37,19 @@ export {
   type EntitlementServiceOptions,
   type LicenseSnapshotListener,
 } from './entitlementService.js';
+
+export {
+  computePdfKitEntitlements,
+  createPdfKitEntitlementServiceFromEnv,
+  PDFKIT_FEATURE_LABELS,
+  PDFKIT_FREE_FEATURES,
+  PDFKIT_PRO_FEATURES,
+  PdfKitEntitlementService,
+  type PdfKitEntitlementMap,
+  type PdfKitEntitlementServiceOptions,
+  type PdfKitFeatureKey,
+  type PdfKitFreeFeatureKey,
+  type PdfKitLicenseListener,
+  type PdfKitLicenseSnapshot,
+  type PdfKitProFeatureKey,
+} from './pdfkit.js';

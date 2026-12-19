@@ -10,16 +10,16 @@ export function Footer(): React.ReactElement {
       <div className="container">
         <div className="footer-grid">
           <div>
-            <Link to="/" className="brand-link" aria-label="JSONDesk by Nufil Labs — Home">
+            <Link to="/" className="brand-link" aria-label="Nufil Labs — JSONDesk & PDFKit Home">
               <BrandMark size={30} />
               <span className="brand-text">
-                <span className="brand-product">JSONDesk</span>
-                <span className="brand-studio">by Nufil Labs</span>
+                <span className="brand-product">Nufil Labs</span>
+                <span className="brand-studio">JSONDesk · PDFKit</span>
               </span>
             </Link>
-            <p className="card-text" style={{ marginTop: 14, maxWidth: 300 }}>
-              Local-first JSON desktop software for macOS. Your documents stay on your machine—never
-              uploaded to a server.
+            <p className="card-text" style={{ marginTop: 14, maxWidth: 310 }}>
+              Local-first macOS desktop software. JSONDesk and PDFKit process your files strictly on
+              your Mac—never uploaded to a server.
             </p>
             <p
               style={{
@@ -37,10 +37,13 @@ export function Footer(): React.ReactElement {
           </div>
 
           <div>
-            <h2 className="footer-heading">Product</h2>
+            <h2 className="footer-heading">Desktop Apps</h2>
             <ul className="footer-links">
               <li>
-                <Link to="/product">Overview</Link>
+                <Link to="/product">JSONDesk</Link>
+              </li>
+              <li>
+                <Link to="/pdfkit">PDFKit</Link>
               </li>
               <li>
                 <Link to="/features">Features</Link>
@@ -90,8 +93,8 @@ export function Footer(): React.ReactElement {
             © {new Date().getFullYear()} {siteConfig.brandName}. All rights reserved.
           </span>
           <span>
-            JSONDesk v{siteConfig.appVersion} · macOS Apple Silicon &amp; Intel · Hosted on
-            Cloudflare Pages
+            JSONDesk v{siteConfig.appVersion} · PDFKit v{siteConfig.pdfkitVersion} · macOS Apple
+            Silicon &amp; Intel
           </span>
         </div>
       </div>

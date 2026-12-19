@@ -27,6 +27,19 @@ export interface SiteConfig {
   readonly isCheckoutConfigured: boolean;
   readonly contactEmail: string;
   readonly downloads: readonly [DownloadArtifact, DownloadArtifact];
+
+  readonly pdfkitVersion: string;
+  readonly pdfkitReleaseDate: string;
+  readonly pdfkitReleaseChannel: ReleaseChannel;
+  readonly isPdfKitUnsignedPreview: boolean;
+  readonly pdfkitDownloadBaseUrl: string;
+  readonly pdfkitDmgArm64Filename: string;
+  readonly pdfkitDmgX64Filename: string;
+  readonly pdfkitDmgArm64Sha256: string;
+  readonly pdfkitDmgX64Sha256: string;
+  readonly pdfkitCheckoutUrl: string;
+  readonly isPdfKitCheckoutConfigured: boolean;
+  readonly pdfkitDownloads: readonly [DownloadArtifact, DownloadArtifact];
 }
 
 export interface SiteEnvInput {
@@ -40,6 +53,16 @@ export interface SiteEnvInput {
   readonly VITE_DMG_X64_SHA256?: string;
   readonly VITE_WEBSITE_CHECKOUT_URL?: string;
   readonly VITE_CONTACT_EMAIL?: string;
+
+  readonly VITE_PDFKIT_VERSION?: string;
+  readonly VITE_PDFKIT_RELEASE_DATE?: string;
+  readonly VITE_PDFKIT_RELEASE_CHANNEL?: string;
+  readonly VITE_PDFKIT_DOWNLOAD_BASE_URL?: string;
+  readonly VITE_PDFKIT_DMG_ARM64_FILENAME?: string;
+  readonly VITE_PDFKIT_DMG_X64_FILENAME?: string;
+  readonly VITE_PDFKIT_DMG_ARM64_SHA256?: string;
+  readonly VITE_PDFKIT_DMG_X64_SHA256?: string;
+  readonly VITE_PDFKIT_CHECKOUT_URL?: string;
 }
 
 function readEnvString(value: string | undefined, fallback: string): string {
@@ -70,6 +93,37 @@ function isValidHttpUrl(url: string): boolean {
   }
 }
 
+function buildDownloadArtifacts(
+  baseUrl: string,
+  arm64Filename: string,
+  x64Filename: string,
+  arm64Sha256: string,
+  x64Sha256: string
+): readonly [DownloadArtifact, DownloadArtifact] {
+  return [
+    {
+      id: 'arm64',
+      label: 'macOS Apple Silicon',
+      architecture: 'ARM64 (aarch64)',
+      macModels: 'M1, M2, M3, M4 series Macs',
+      filename: arm64Filename,
+      url: `${baseUrl}/${arm64Filename}`,
+      sha256: arm64Sha256,
+      checksumReady: isChecksumReady(arm64Sha256),
+    },
+    {
+      id: 'x64',
+      label: 'macOS Intel',
+      architecture: 'Intel x86_64',
+      macModels: 'Intel-based Macs (macOS 12+)',
+      filename: x64Filename,
+      url: `${baseUrl}/${x64Filename}`,
+      sha256: x64Sha256,
+      checksumReady: isChecksumReady(x64Sha256),
+    },
+  ];
+}
+
 export function createSiteConfig(env: SiteEnvInput): SiteConfig {
   const appVersion = readEnvString(env.VITE_APP_VERSION, '1.0.0');
   const releaseDate = readEnvString(env.VITE_RELEASE_DATE, '2026-12-19');
@@ -90,28 +144,45 @@ export function createSiteConfig(env: SiteEnvInput): SiteConfig {
   const checkoutUrl = readEnvString(env.VITE_WEBSITE_CHECKOUT_URL, '');
   const contactEmail = readEnvString(env.VITE_CONTACT_EMAIL, 'support@nufillabs.com');
 
-  const downloads: readonly [DownloadArtifact, DownloadArtifact] = [
-    {
-      id: 'arm64',
-      label: 'macOS Apple Silicon',
-      architecture: 'ARM64 (aarch64)',
-      macModels: 'M1, M2, M3, M4 series Macs',
-      filename: dmgArm64Filename,
-      url: `${downloadBaseUrl}/${dmgArm64Filename}`,
-      sha256: dmgArm64Sha256,
-      checksumReady: isChecksumReady(dmgArm64Sha256),
-    },
-    {
-      id: 'x64',
-      label: 'macOS Intel',
-      architecture: 'Intel x86_64',
-      macModels: 'Intel-based Macs (macOS 12+)',
-      filename: dmgX64Filename,
-      url: `${downloadBaseUrl}/${dmgX64Filename}`,
-      sha256: dmgX64Sha256,
-      checksumReady: isChecksumReady(dmgX64Sha256),
-    },
-  ];
+  const downloads = buildDownloadArtifacts(
+    downloadBaseUrl,
+    dmgArm64Filename,
+    dmgX64Filename,
+    dmgArm64Sha256,
+    dmgX64Sha256
+  );
+
+  const pdfkitVersion = readEnvString(env.VITE_PDFKIT_VERSION, '1.0.0');
+  const pdfkitReleaseDate = readEnvString(env.VITE_PDFKIT_RELEASE_DATE, '2026-12-19');
+  const pdfkitReleaseChannel = readEnvString(env.VITE_PDFKIT_RELEASE_CHANNEL, 'unsigned-preview');
+  const pdfkitDownloadBaseUrl = normalizeBaseUrl(
+    readEnvString(env.VITE_PDFKIT_DOWNLOAD_BASE_URL, '/downloads/pdfkit')
+  );
+  const pdfkitDmgArm64Filename = readEnvString(
+    env.VITE_PDFKIT_DMG_ARM64_FILENAME,
+    'PDFKit_1.0.0_aarch64.dmg'
+  );
+  const pdfkitDmgX64Filename = readEnvString(
+    env.VITE_PDFKIT_DMG_X64_FILENAME,
+    'PDFKit_1.0.0_x64.dmg'
+  );
+  const pdfkitDmgArm64Sha256 = readEnvString(
+    env.VITE_PDFKIT_DMG_ARM64_SHA256,
+    'PENDING_MACOS_CI_BUILD'
+  );
+  const pdfkitDmgX64Sha256 = readEnvString(
+    env.VITE_PDFKIT_DMG_X64_SHA256,
+    'PENDING_MACOS_CI_BUILD'
+  );
+  const pdfkitCheckoutUrl = readEnvString(env.VITE_PDFKIT_CHECKOUT_URL, '');
+
+  const pdfkitDownloads = buildDownloadArtifacts(
+    pdfkitDownloadBaseUrl,
+    pdfkitDmgArm64Filename,
+    pdfkitDmgX64Filename,
+    pdfkitDmgArm64Sha256,
+    pdfkitDmgX64Sha256
+  );
 
   return {
     brandName: 'Nufil Labs',
@@ -129,6 +200,19 @@ export function createSiteConfig(env: SiteEnvInput): SiteConfig {
     isCheckoutConfigured: isValidHttpUrl(checkoutUrl),
     contactEmail,
     downloads,
+
+    pdfkitVersion,
+    pdfkitReleaseDate,
+    pdfkitReleaseChannel,
+    isPdfKitUnsignedPreview: pdfkitReleaseChannel === 'unsigned-preview',
+    pdfkitDownloadBaseUrl,
+    pdfkitDmgArm64Filename,
+    pdfkitDmgX64Filename,
+    pdfkitDmgArm64Sha256,
+    pdfkitDmgX64Sha256,
+    pdfkitCheckoutUrl,
+    isPdfKitCheckoutConfigured: isValidHttpUrl(pdfkitCheckoutUrl),
+    pdfkitDownloads,
   };
 }
 

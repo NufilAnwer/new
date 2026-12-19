@@ -5,6 +5,11 @@
   "outputDirectory": "dist",
   "redirects": [
     {
+      "source": "/downloads/pdfkit/:file",
+      "destination": "https://github.com/NufilAnwer/new/releases/download/pdfkit-v1.0.0-preview.1/:file",
+      "permanent": false
+    },
+    {
       "source": "/downloads/:file",
       "destination": "https://github.com/NufilAnwer/new/releases/download/v1.0.0-preview.1/:file",
       "permanent": false

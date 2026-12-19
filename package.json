@@ -2,22 +2,26 @@
   "name": "jsondesk",
   "version": "1.0.0",
   "private": true,
-  "description": "JSONDesk by Nufil Labs — offline-first JSON productivity desktop app, packages, and website.",
+  "description": "Nufil Labs desktop productivity suite — JSONDesk and PDFKit monorepo.",
   "workspaces": [
     "packages/*",
     "app",
+    "pdfkit-app",
     "website"
   ],
   "scripts": {
     "dev:app": "npm --workspace=@jsondesk/app run dev",
+    "dev:pdfkit": "npm --workspace=@jsondesk/pdfkit-app run dev",
     "dev:website": "npm --workspace=@jsondesk/website run dev",
-    "build": "npm run build:packages && npm run build:app && npm run build:website",
-    "build:packages": "npm --workspace=@jsondesk/json-core run build && npm --workspace=@jsondesk/licensing run build",
+    "build": "npm run build:packages && npm run build:app && npm run build:pdfkit && npm run build:website",
+    "build:packages": "npm --workspace=@jsondesk/json-core run build && npm --workspace=@jsondesk/pdf-core run build && npm --workspace=@jsondesk/licensing run build",
     "build:app": "npm --workspace=@jsondesk/app run build",
+    "build:pdfkit": "npm --workspace=@jsondesk/pdfkit-app run build",
     "build:website": "npm --workspace=@jsondesk/website run build",
-    "test": "npm --workspace=@jsondesk/json-core run test && npm --workspace=@jsondesk/licensing run test && npm --workspace=@jsondesk/app run test && npm --workspace=@jsondesk/website run test",
-    "typecheck": "npm --workspace=@jsondesk/json-core run typecheck && npm --workspace=@jsondesk/licensing run typecheck && npm --workspace=@jsondesk/app run typecheck && npm --workspace=@jsondesk/website run typecheck",
+    "test": "npm --workspace=@jsondesk/json-core run test && npm --workspace=@jsondesk/pdf-core run test && npm --workspace=@jsondesk/licensing run test && npm --workspace=@jsondesk/app run test && npm --workspace=@jsondesk/pdfkit-app run test && npm --workspace=@jsondesk/website run test",
+    "typecheck": "npm --workspace=@jsondesk/json-core run typecheck && npm --workspace=@jsondesk/pdf-core run typecheck && npm --workspace=@jsondesk/licensing run typecheck && npm --workspace=@jsondesk/app run typecheck && npm --workspace=@jsondesk/pdfkit-app run typecheck && npm --workspace=@jsondesk/website run typecheck",
     "generate:icons": "node scripts/generate-icons.mjs",
+    "generate:pdfkit-icons": "node scripts/generate-pdfkit-icons.mjs",
     "checksums": "node scripts/generate-checksums.mjs"
   },
   "engines": {

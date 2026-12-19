@@ -35,6 +35,7 @@ jobs:
       - name: Validate release and build scripts syntax
         run: |
           node --check scripts/generate-icons.mjs
+          node --check scripts/generate-pdfkit-icons.mjs
           node --check scripts/generate-checksums.mjs
           node --check scripts/upload-r2.mjs
 
@@ -46,6 +47,11 @@ jobs:
 
       - name: Run JS/TS unit tests
         run: npm run test
+
+      - name: Generate desktop app icons
+        run: |
+          npm run generate:icons
+          npm run generate:pdfkit-icons
 
       - name: Build all workspaces
         run: npm run build
@@ -77,23 +83,39 @@ jobs:
       - name: Cache Rust build artifacts
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: "app/src-tauri -> target"
+          workspaces: |
+            app/src-tauri -> target
+            pdfkit-app/src-tauri -> target
 
       - name: Install JS dependencies and build frontend assets for Tauri context
         run: |
           npm ci
           npm run generate:icons
+          npm run generate:pdfkit-icons
           npm run build:packages
           npm run build:app
+          npm run build:pdfkit
 
-      - name: Check Rust formatting
+      - name: Check Rust formatting (JSONDesk)
         working-directory: app/src-tauri
         run: cargo fmt --check
 
-      - name: Run Cargo check
+      - name: Run Cargo check (JSONDesk)
         working-directory: app/src-tauri
         run: cargo check --all-targets
 
-      - name: Run Rust unit tests
+      - name: Run Rust unit tests (JSONDesk)
         working-directory: app/src-tauri
+        run: cargo test
+
+      - name: Check Rust formatting (PDFKit)
+        working-directory: pdfkit-app/src-tauri
+        run: cargo fmt --check
+
+      - name: Run Cargo check (PDFKit)
+        working-directory: pdfkit-app/src-tauri
+        run: cargo check --all-targets
+
+      - name: Run Rust unit tests (PDFKit)
+        working-directory: pdfkit-app/src-tauri
         run: cargo test

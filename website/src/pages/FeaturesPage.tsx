@@ -1,17 +1,25 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
   Code2,
   Download,
+  FileImage,
+  FileText,
   FolderOpen,
   GitCompare,
+  Layers,
   Lock,
   Network,
+  Repeat,
+  Search,
   SlidersHorizontal,
+  Stamp,
   type LucideIcon,
 } from 'lucide-react';
 import { Link } from '../router/RouterContext';
+
+type FeaturesAppTab = 'jsondesk' | 'pdfkit';
 
 interface FeatureDetail {
   readonly id: string;
@@ -22,7 +30,7 @@ interface FeatureDetail {
   readonly capabilities: readonly string[];
 }
 
-const FEATURES: readonly FeatureDetail[] = [
+const JSONDESK_FEATURES: readonly FeatureDetail[] = [
   {
     id: 'editor',
     icon: Code2,
@@ -123,24 +131,182 @@ const FEATURES: readonly FeatureDetail[] = [
   },
 ];
 
+const PDFKIT_FEATURES: readonly FeatureDetail[] = [
+  {
+    id: 'pdf-viewer',
+    icon: Search,
+    badge: 'Free Core (4 of 8)',
+    title: 'Open, View, Search Text & Page Navigation',
+    summary:
+      'Fast, distraction-free local PDF reading engineered for research papers, textbooks, manuals, and client contracts.',
+    capabilities: [
+      'Open local PDF documents directly from disk with zero cloud sync',
+      'Smooth native macOS viewing with crisp zoom and fit modes',
+      'Fast full-document text search running strictly offline',
+      'Thumbnail sidebar and jump-to-page navigation for large documents',
+    ],
+  },
+  {
+    id: 'pdf-extract',
+    icon: FileText,
+    badge: 'Free Core (4 of 8)',
+    title: 'Rotate, Extract, Export Selected Pages & Document Info',
+    summary:
+      'Fix page orientation, pull out only the pages you need, and inspect metadata without paying for a subscription.',
+    capabilities: [
+      'Rotate single pages or entire documents cleanly in 90° increments',
+      'Extract specific page ranges while leaving the original PDF untouched',
+      'Export selected pages into a clean standalone PDF with zero watermarks',
+      'Inspect Document Info: page count, PDF version, dimensions, and metadata',
+    ],
+  },
+  {
+    id: 'pdf-organize',
+    icon: Layers,
+    badge: 'Pro Workflow',
+    title: 'Merge, Split, Reorder & Delete Pages',
+    summary:
+      'Assemble clean packets and clean up messy scans visually on your Mac in seconds.',
+    capabilities: [
+      'Merge multiple PDFs into a single ordered document',
+      'Split large PDFs by custom page ranges or fixed page intervals',
+      'Reorder pages visually before exporting your final document',
+      'Delete blank, duplicate, or unwanted pages cleanly',
+    ],
+  },
+  {
+    id: 'pdf-compress-images',
+    icon: FileImage,
+    badge: 'Pro Workflow',
+    title: 'Compress, Images-to-PDF & Export Pages as Images',
+    summary:
+      'Shrink oversized deliverables for email and move effortlessly between image formats and PDF documents.',
+    capabilities: [
+      'Compress PDFs locally using Balanced, Compact, or Archive High-Res presets',
+      'Convert PNG and JPEG images into structured multi-page PDF files (Images-to-PDF)',
+      'Export selected PDF pages as crisp PNG or JPEG images',
+      'Preserves sharp typography and document structure offline',
+    ],
+  },
+  {
+    id: 'pdf-annotate-stamp',
+    icon: Stamp,
+    badge: 'Pro Workflow',
+    title: 'Text Annotations, Highlight Overlays, Page Numbers & Watermarks',
+    summary:
+      'Mark up papers, review contracts, and finalize distribution copies without ever leaving your desktop.',
+    capabilities: [
+      'Add clean text annotations directly onto PDF pages',
+      'Apply translucent highlight overlays to key clauses and study passages',
+      'Stamp customizable page numbers with consistent placement and formatting',
+      'Add text watermarks (such as DRAFT or CONFIDENTIAL) with opacity controls',
+    ],
+  },
+  {
+    id: 'pdf-batch',
+    icon: Repeat,
+    badge: 'Pro Workflow',
+    title: 'Batch Processing & Saved Workflows',
+    summary:
+      'Automate repetitive document preparation across folders with reusable local presets.',
+    capabilities: [
+      'Run compression, watermarking, page numbering, or image export across multiple PDFs at once',
+      'Save multi-step PDF recipes as reusable Saved Workflows on your Mac',
+      'Consistent deterministic output naming without overwriting source files',
+      'One-time $14.99 Pro license via Polar unlocks all 13 Pro PDF tools',
+    ],
+  },
+  {
+    id: 'pdf-privacy',
+    icon: Lock,
+    badge: 'Security & Trust',
+    title: 'Local-First Privacy & Commercial-Safe Engine',
+    summary:
+      'Your contracts, theses, tax forms, and internal manuals stay strictly on your Mac.',
+    capabilities: [
+      'Zero cloud uploads—every PDF operation executes locally on macOS',
+      'Respects document security and never bypasses PDF encryption without authorization',
+      'Built on a commercial-safe MIT / Apache-2.0 open-source PDF engine stack',
+      'SHA-256 checksums published alongside every macOS DMG release',
+    ],
+  },
+];
+
 export function FeaturesPage(): React.ReactElement {
+  const [selectedApp, setSelectedApp] = useState<FeaturesAppTab>('jsondesk');
+
+  const activeFeatures = selectedApp === 'jsondesk' ? JSONDESK_FEATURES : PDFKIT_FEATURES;
+
   return (
     <>
       <section className="page-header">
         <div className="container">
-          <span className="eyebrow">Capabilities</span>
-          <h1 className="page-title">Focused tools for every stage of JSON work.</h1>
+          <div style={{ marginBottom: 18 }}>
+            <div
+              className="app-switcher"
+              role="tablist"
+              aria-label="Select Nufil Labs app features"
+            >
+              <button
+                type="button"
+                role="tab"
+                id="features-tab-jsondesk"
+                aria-selected={selectedApp === 'jsondesk'}
+                aria-controls="features-panel"
+                className={`app-switcher-btn${
+                  selectedApp === 'jsondesk' ? ' app-switcher-btn-active' : ''
+                }`}
+                onClick={() => setSelectedApp('jsondesk')}
+              >
+                <Code2 size={15} aria-hidden="true" />
+                JSONDesk
+                <span className="app-switcher-price">$9.99 Pro</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="features-tab-pdfkit"
+                aria-selected={selectedApp === 'pdfkit'}
+                aria-controls="features-panel"
+                className={`app-switcher-btn${
+                  selectedApp === 'pdfkit' ? ' app-switcher-btn-active' : ''
+                }`}
+                onClick={() => setSelectedApp('pdfkit')}
+              >
+                <FileText size={15} aria-hidden="true" />
+                PDFKit
+                <span className="app-switcher-price">$14.99 Pro</span>
+              </button>
+            </div>
+          </div>
+
+          <span className="eyebrow">
+            {selectedApp === 'jsondesk' ? 'JSONDesk Capabilities' : 'PDFKit Capabilities'}
+          </span>
+          <h1 className="page-title">
+            {selectedApp === 'jsondesk'
+              ? 'Focused tools for every stage of JSON work.'
+              : 'Complete local-first PDF tools for every workflow.'}
+          </h1>
           <p className="page-lead">
-            Explore how JSONDesk handles editing, validation, tree exploration, structural
-            comparison, workspaces, settings, and local-first privacy.
+            {selectedApp === 'jsondesk'
+              ? 'Explore how JSONDesk handles editing, validation, tree exploration, structural comparison, workspaces, settings, and local-first privacy.'
+              : 'Inspect all 8 Free core PDF tools and 13 Pro editing, compression, annotation, watermarking, and batch automation features in PDFKit.'}
           </p>
         </div>
       </section>
 
       <section className="section">
-        <div className="container">
+        <div
+          id="features-panel"
+          role="tabpanel"
+          aria-labelledby={
+            selectedApp === 'jsondesk' ? 'features-tab-jsondesk' : 'features-tab-pdfkit'
+          }
+          className="container"
+        >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-            {FEATURES.map((feature) => {
+            {activeFeatures.map((feature) => {
               const Icon = feature.icon;
               return (
                 <article key={feature.id} id={feature.id} className="card-elevated">
@@ -195,10 +361,12 @@ export function FeaturesPage(): React.ReactElement {
           >
             <div>
               <h2 className="card-title" style={{ fontSize: '1.25rem' }}>
-                Ready to try JSONDesk locally on your Mac?
+                {selectedApp === 'jsondesk'
+                  ? 'Ready to try JSONDesk locally on your Mac?'
+                  : 'Ready to organize and edit PDFs offline with PDFKit?'}
               </h2>
               <p className="card-text">
-                Download the Free edition today or compare Free vs Pro licensing.
+                Download the Free edition today or compare Free vs one-time Pro licensing.
               </p>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
@@ -209,6 +377,12 @@ export function FeaturesPage(): React.ReactElement {
               <Link to="/pricing" className="btn btn-secondary">
                 View Pricing
                 <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+              <Link
+                to={selectedApp === 'jsondesk' ? '/product' : '/pdfkit'}
+                className="btn btn-ghost"
+              >
+                {selectedApp === 'jsondesk' ? 'JSONDesk Overview' : 'PDFKit Overview'}
               </Link>
             </div>
           </div>
